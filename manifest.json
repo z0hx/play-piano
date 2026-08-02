@@ -1,0 +1,18 @@
+{
+  "name": "はじめてのピアノ",
+  "short_name": "ピアノ",
+  "description": "画面の下半分の鍵盤と、上半分の五線譜で、やさしい童謡を1音ずつ弾ける練習アプリ",
+  "start_url": "./index.html",
+  "id": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#E9EEF7",
+  "theme_color": "#2B3350",
+  "lang": "ja",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

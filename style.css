@@ -1,0 +1,423 @@
+:root {
+  --paper: #FFFFFF;
+  --ink: #2B3350;
+  --bg: #E9EEF7;
+  --case: #2B3350;
+  --accent: #FF7A59;
+  --accent-soft: #FFE2D8;
+  --done: #AEB6C9;
+  --ok: #3FBF7F;
+  --line: #C9D2E4;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  /* 誤操作対策: 選択・長押しメニュー・ズーム・引っぱり更新をまとめて止める */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* ---- 上半分: 五線譜 ---------------------------------------------------- */
+#staffArea {
+  position: relative;
+  flex: 0 0 50%;
+  background: var(--paper);
+  border-bottom: 2px solid var(--line);
+}
+
+#staff {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#songTitle {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: clamp(13px, 2.4vh, 18px);
+  font-weight: 700;
+  color: var(--ink);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+#songBtn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 22px;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(43, 51, 80, 0.18);
+}
+
+#songBtn:active { transform: scale(0.94); }
+
+/* 保護者用。子どもに見つかりにくいよう、ほぼ透明にして隅に置く */
+#parentCorner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 52px;
+  height: 52px;
+  border: none;
+  background: transparent;
+  opacity: 0.18;
+  border-radius: 0 0 24px 0;
+}
+
+#parentCorner::after {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: 10px 0 0 10px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+/* ---- 下半分: 鍵盤 ------------------------------------------------------ */
+#keyboard {
+  position: relative;
+  flex: 1 1 auto;
+  background: var(--case);
+  padding: 6px 6px 0;
+  overflow: hidden;
+}
+
+.key {
+  position: absolute;
+  top: 6px;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-family: inherit;
+  font-weight: 700;
+  transition: background-color 80ms linear, transform 60ms linear;
+}
+
+.key.white {
+  background: #FDFDFD;
+  color: #98A2B8;
+  border-radius: 0 0 8px 8px;
+  box-shadow: inset 0 -6px 0 rgba(43, 51, 80, 0.08);
+  z-index: 1;
+}
+
+.key.black {
+  background: #1B2136;
+  color: #6B7691;
+  border-radius: 0 0 6px 6px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  z-index: 2;
+}
+
+.keyLabel {
+  padding-bottom: 8px;
+  font-size: clamp(11px, 2.2vh, 17px);
+  pointer-events: none;
+}
+
+.key.black .keyLabel { display: none; }
+
+.key.white.pressed {
+  background: #E6EBF6;
+  box-shadow: inset 0 -3px 0 rgba(43, 51, 80, 0.12);
+}
+
+.key.black.pressed {
+  background: #333C5C;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* 次に弾く鍵盤。どこを押せばよいか一目で分かるよう強めに色を付ける */
+.key.target.white {
+  background: linear-gradient(180deg, #FFF6F2 0%, #FFC7B2 60%, #FFB49B 100%);
+  color: #C24B2A;
+  box-shadow: inset 0 0 0 3px var(--accent), inset 0 -6px 0 rgba(194, 75, 42, 0.18);
+  animation: targetPulse 1.3s ease-in-out infinite;
+}
+
+.key.target.black {
+  background: #D25B3B;
+  box-shadow: inset 0 0 0 2px #FFC7B2, 0 3px 0 rgba(0, 0, 0, 0.35);
+  animation: targetPulse 1.3s ease-in-out infinite;
+}
+
+.key.target.pressed { animation: none; }
+
+@keyframes targetPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.09) saturate(1.15); }
+}
+
+.key.correct.white { background: #D6F5E5; }
+.key.correct.black { background: #2F7F5C; }
+
+/* ---- パネル類 ---------------------------------------------------------- */
+#songPanel, #settingsPanel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+  width: min(560px, 88vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  /* body で touch-action を止めているので、パネル内だけ縦スクロールを許可する */
+  touch-action: pan-y;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(43, 51, 80, 0.28);
+}
+
+#songPanel h2, #settingsPanel h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+#songList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.songItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
+}
+
+.songItem.current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.songItem .songLevel {
+  font-size: 11px;
+  font-weight: 400;
+  color: #8A93AB;
+  letter-spacing: 1px;
+}
+
+.songItem.free { grid-column: 1 / -1; }
+
+.settingsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #EEF1F7;
+  font-size: 14px;
+}
+
+.settingsRowEnd { border-bottom: none; }
+.settingsInfo { color: #6B7691; }
+.settingsInfo span:last-child { font-variant-numeric: tabular-nums; }
+
+#updateStatus[data-state="ready"] { color: var(--accent); font-weight: 700; }
+#updateStatus[data-state="error"] { color: #C0563C; }
+
+.settingsActions {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+#songClose, #settingsClose, .settingsActions button, .clearActions button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #EDF1F8;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+#songClose, #settingsClose {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
+
+#updateApply { background: var(--accent); color: #fff; }
+
+/* ---- できました表示 ---------------------------------------------------- */
+#clearOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(43, 51, 80, 0.4);
+}
+
+.clearCard {
+  padding: 20px 28px;
+  border-radius: 20px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(43, 51, 80, 0.3);
+  animation: pop 320ms cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+@keyframes pop {
+  from { transform: scale(0.7); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.clearMark {
+  margin: 0;
+  font-size: clamp(48px, 12vh, 84px);
+  line-height: 1;
+  color: var(--accent);
+}
+
+.clearText {
+  margin: 8px 0 18px;
+  font-size: clamp(20px, 4.5vh, 30px);
+  font-weight: 700;
+}
+
+/* 小さい指でも押しやすいように、ボタンは大きめに */
+.clearActions { display: flex; gap: 12px; justify-content: center; }
+.clearActions button { padding: 14px 24px; font-size: 17px; border-radius: 14px; }
+#clearAgain { background: var(--accent); color: #fff; }
+
+/* ---- 通知類 ------------------------------------------------------------ */
+.toast, #installHint {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(520px, 92vw);
+  padding: 8px 10px 8px 14px;
+  border-radius: 12px;
+  background: rgba(43, 51, 80, 0.94);
+  color: #fff;
+  font-size: 13px;
+  box-shadow: 0 6px 20px rgba(43, 51, 80, 0.3);
+}
+
+.toast {
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+#installHint {
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.toast p, #installHint p { margin: 0; }
+
+.toast button, #installHint button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* ---- 縦画面のときの案内 ------------------------------------------------ */
+#rotateHint {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: var(--case);
+  color: #fff;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.8;
+}
+
+#rotateHint span { font-size: 44px; }
+
+@media (orientation: portrait) {
+  #rotateHint { display: flex; }
+}
+
+[hidden] { display: none !important; }
+
+/* ---- 五線譜(SVG)の中身 ------------------------------------------------- */
+#staff .staffLine, #staff .barLine { stroke: var(--line); }
+#staff .clef { stroke: var(--ink); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#staff .playhead { fill: var(--accent-soft); }
+
+#staff .note { color: var(--ink); }
+#staff .note.is-done { color: var(--done); }
+#staff .note.is-current { color: var(--accent); }
+
+#staff .note .head { fill: currentColor; }
+#staff .note .head.hollow { fill: var(--paper); stroke: currentColor; }
+#staff .note .stem, #staff .note .ledger { stroke: currentColor; }
+#staff .note .flag { fill: currentColor; }
+#staff .note .dot { fill: currentColor; }
+#staff .note .nn { fill: currentColor; font-family: inherit; font-weight: 700; text-anchor: middle; }
+#staff .note .acc { fill: currentColor; font-family: inherit; text-anchor: middle; }
+
+#staff .note.is-current .head { filter: drop-shadow(0 0 4px rgba(255, 122, 89, 0.55)); }
+
+/* 違う鍵盤を押したときは、次に弾く音符をふわっと揺らして知らせる */
+/* 位置決めの transform を上書きしないよう、揺れは内側の g に当てる */
+#staff .note.is-nudge .noteBody { animation: nudge 420ms ease-in-out; }
+
+@keyframes nudge {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-4px); }
+  65% { transform: translateY(2px); }
+}

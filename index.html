@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>はじめてのピアノ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2B3350">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ピアノ">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="画面の下半分の鍵盤と、上半分の五線譜で、やさしい童謡を1音ずつ弾ける練習アプリ">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <section id="staffArea">
+      <svg id="staff" aria-hidden="true"></svg>
+
+      <!-- 曲名。じゆうにひくモードでは非表示 -->
+      <p id="songTitle" hidden></p>
+
+      <!-- 曲えらび。誤って開いても「とじる」で戻れるので通常タップで開く -->
+      <button id="songBtn" type="button" aria-label="きょくをえらぶ">
+        <span aria-hidden="true">♪</span>
+      </button>
+
+      <!-- 保護者用の小さな設定ボタン。長押し(1.2秒)でのみ開くので、
+           子どもの偶発的なタップでは反応しにくい設計にしています。 -->
+      <button id="parentCorner" type="button" aria-label="保護者用設定（長押しで開く）"></button>
+    </section>
+
+    <section id="keyboard" aria-label="けんばん"></section>
+  </div>
+
+  <!-- 曲を1曲弾き終えたときのごほうび表示 -->
+  <div id="clearOverlay" hidden>
+    <div class="clearCard">
+      <p class="clearMark" aria-hidden="true">◎</p>
+      <p class="clearText">よく できました！</p>
+      <div class="clearActions">
+        <button id="clearAgain" type="button">もういちど</button>
+        <button id="clearOther" type="button">ほかのきょく</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="songPanel" hidden>
+    <h2>きょくを えらぶ</h2>
+    <div id="songList"></div>
+    <button id="songClose" type="button">とじる</button>
+  </div>
+
+  <div id="settingsPanel" hidden>
+    <h2>保護者用設定</h2>
+    <label class="settingsRow">
+      <span>ドレミを表示</span>
+      <input type="checkbox" id="noteNameToggle" checked>
+    </label>
+    <label class="settingsRow">
+      <span>おてほんを鳴らす</span>
+      <input type="checkbox" id="guideToggle" checked>
+    </label>
+    <!-- ホーム画面から起動したときだけ有効。画面端スワイプの「戻る」で
+         アプリから抜けてしまうのを防ぎます。 -->
+    <label class="settingsRow">
+      <span>画面はしスワイプで戻らない</span>
+      <input type="checkbox" id="backGuardToggle" checked>
+    </label>
+    <div class="settingsRow settingsInfo">
+      <span>バージョン</span>
+      <span id="versionLabel">-</span>
+    </div>
+    <div class="settingsRow settingsInfo settingsRowEnd">
+      <span>更新</span>
+      <span id="updateStatus">確認しています…</span>
+    </div>
+    <div class="settingsActions">
+      <button id="updateCheck" type="button">更新を確認</button>
+      <button id="updateApply" type="button" hidden>更新する</button>
+    </div>
+    <button id="settingsClose" type="button">とじる</button>
+  </div>
+
+  <!-- 更新の通知。実際に更新を適用するボタンは保護者用設定の中に置き、
+       子どもの偶発的なタップで再読み込みが走らないようにしています。 -->
+  <div id="updateBanner" class="toast" hidden>
+    <p id="updateBannerText"></p>
+    <button id="updateBannerClose" type="button" aria-label="閉じる">×</button>
+  </div>
+
+  <div id="installHint" hidden>
+    <p>ホーム画面に追加すると、アプリのように使えます</p>
+    <button id="installHintClose" type="button" aria-label="閉じる">×</button>
+  </div>
+
+  <div id="rotateHint">
+    <p><span aria-hidden="true">📱</span><br>よこむきに してね</p>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
