@@ -23,7 +23,13 @@
   const SONGS = [
     {
       id: "kaeru", title: "かえるのうた", level: 1,
-      score: "C4 D4 E4 F4 | E4 D4 C4/2 | E4 F4 G4 A4 | G4 F4 E4/2 | C4 C4 C4 C4 | C4 C4 C4/2",
+      // 「グヮッ」の休符はこのアプリでは表せないので、4分音符+4分休符のかわりに
+      // 2分音符にして、音の間隔が同じに見えるようにしている。
+      score: "C4 D4 E4 F4 | E4 D4 C4/2 " +          // かえるの うたが
+             "| E4 F4 G4 A4 | G4 F4 E4/2 " +        // きこえて くるよ
+             "| C4/2 C4/2 | C4/2 C4/2 " +           // グヮ グヮ グヮ グヮ
+             "| C4/0.5 C4/0.5 C4/0.5 C4/0.5 C4/0.5 C4/0.5 C4/0.5 C4/0.5 " + // ゲロゲロゲロゲロ
+             "| C4 C4 C4/2",                        // グヮ グヮ グヮ
     },
     {
       id: "mary", title: "メリーさんのひつじ", level: 1,
@@ -449,8 +455,12 @@
   }
 
   // 音の長さに比例して並べるが、8分音符が続くと符頭が重なるので下限を設ける。
+  // 加線(ド4)が続くときに線どうしがつながって1本に見えないよう、
+  // 加線の幅(左右に space*0.95 = 間隔 space*1.9)より広くとる。
+  // pxPerBeat = space*2.8 なので 0.8拍 = space*2.24 で足りる。
+  // 1拍以上の音符には影響しない。
   // 小節線の位置も同じ座標系で数える。
-  const MIN_NOTE_GAP = 0.66;
+  const MIN_NOTE_GAP = 0.8;
 
   function layoutNotes(notes) {
     const bars = [];
@@ -936,7 +946,7 @@
   // ※ リリース時は service-worker.js の APP_VERSION も同じ値へ上げること。
   //    (バージョン文字列がキャッシュ名に入っているので、上げないと
   //     インストール済み端末に新しいファイルが届かない)
-  const APP_VERSION = "1.1.0";
+  const APP_VERSION = "1.1.1";
 
   const versionLabel = document.getElementById("versionLabel");
   const updateStatus = document.getElementById("updateStatus");
