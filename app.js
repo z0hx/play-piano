@@ -84,6 +84,7 @@
   SONGS.forEach((song) => { song.notes = parseScore(song.score); });
 
   // ---- 要素 -------------------------------------------------------------
+  const appEl = document.getElementById("app");
   const staffArea = document.getElementById("staffArea");
   const staffSvg = document.getElementById("staff");
   const songTitle = document.getElementById("songTitle");
@@ -264,25 +265,59 @@
     layoutKeyboard();
   }
 
+  const KEY_PADDING = 6;
+  // 白鍵の幅の上限。タブレットや PC のように横に広い画面で、1鍵が
+  // 手のひらより大きくなってしまうのを防ぐ(超えたぶんは左右の余白になる)
+  const MAX_WHITE_W = 132;
+  // 白鍵の縦横比。実際のピアノに近い比率。横画面では画面の半分で頭打ちになるので、
+  // これが効くのは縦向きのタブレットのような縦に長い画面。
+  const KEY_ASPECT = 6;
+  const MIN_KB_H = 120;
+
+  function whiteKeyWidth(boxW) {
+    return Math.min((boxW - KEY_PADDING * 2) / WHITE_MIDI.length, MAX_WHITE_W);
+  }
+
+  // 鍵盤の高さを先に決めて、五線譜は残りを使う。画面の縦横比に関係なく
+  // 鍵盤が押しやすい形になり、縦長のタブレットでも画面外にはみ出さない。
+  function updateSplit() {
+    // #app のパディングはノッチ避けなので、鍵盤が実際に使える内側で測る
+    const cs = getComputedStyle(appEl);
+    const w = appEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const h = appEl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (!(w > 0) || !(h > 0)) return;
+    const wanted = Math.max(MIN_KB_H, whiteKeyWidth(w) * KEY_ASPECT);
+    // 五線譜のぶんを必ず残す
+    const kbH = Math.round(Math.min(wanted, h * 0.5));
+    document.documentElement.style.setProperty("--kbH", kbH + "px");
+  }
+
   function layoutKeyboard() {
+    updateSplit();
     const rect = keyboardEl.getBoundingClientRect();
-    const padding = 6;
+    const padding = KEY_PADDING;
     const usableW = rect.width - padding * 2;
     const usableH = rect.height - padding;
     if (usableW <= 0 || usableH <= 0) return;
-    const whiteW = usableW / WHITE_MIDI.length;
+    const whiteW = whiteKeyWidth(rect.width);
     const blackW = whiteW * 0.6;
     const gap = Math.max(1, Math.round(whiteW * 0.03));
+    // 幅の上限で余ったぶんは左右に振り分けて中央に置く
+    const originX = padding + (usableW - whiteW * WHITE_MIDI.length) / 2;
+
+    document.documentElement.style.setProperty(
+      "--keyFont", Math.round(Math.max(11, Math.min(whiteW * 0.24, 30))) + "px"
+    );
 
     keyEls.forEach((el, midi) => {
       if (el.classList.contains("white")) {
         const i = Number(el.dataset.index);
-        el.style.left = (padding + i * whiteW + gap / 2) + "px";
+        el.style.left = (originX + i * whiteW + gap / 2) + "px";
         el.style.width = (whiteW - gap) + "px";
         el.style.height = usableH + "px";
       } else {
         const after = Number(el.dataset.after);
-        el.style.left = (padding + (after + 1) * whiteW - blackW / 2) + "px";
+        el.style.left = (originX + (after + 1) * whiteW - blackW / 2) + "px";
         el.style.width = blackW + "px";
         el.style.height = (usableH * 0.62) + "px";
       }
@@ -368,8 +403,10 @@
     const rect = staffArea.getBoundingClientRect();
     geom.w = rect.width;
     geom.h = rect.height;
-    // 縦は「五線の上の余白2.3 + 五線4 + 下の加線とドレミの行3.5」で約9.8間ぶん使う
-    geom.space = Math.max(7, Math.min(geom.h / 9.8, 34));
+    // 縦は「五線の上の余白2.3 + 五線4 + 下の加線とドレミの行3.5」で約9.8間ぶん使う。
+    // タブレットでは縦に余裕があるので、こんどは横幅で頭打ちにする
+    // (間隔を広げすぎると、先の音符が画面に入りきらなくなるため)
+    geom.space = Math.max(7, Math.min(geom.h / 9.8, geom.w / 20, 46));
     geom.staffTop = (geom.h - geom.space * 9.8) / 2 + geom.space * 2.3;
     geom.clefW = geom.space * 4.2;
     geom.pxPerBeat = geom.space * 2.8;
@@ -899,7 +936,7 @@
   // ※ リリース時は service-worker.js の APP_VERSION も同じ値へ上げること。
   //    (バージョン文字列がキャッシュ名に入っているので、上げないと
   //     インストール済み端末に新しいファイルが届かない)
-  const APP_VERSION = "1.0.0";
+  const APP_VERSION = "1.1.0";
 
   const versionLabel = document.getElementById("versionLabel");
   const updateStatus = document.getElementById("updateStatus");
