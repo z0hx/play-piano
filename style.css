@@ -8,6 +8,10 @@
   --done: #AEB6C9;
   --ok: #3FBF7F;
   --line: #C9D2E4;
+  /* 鍵盤の高さと文字の大きさは JS が画面サイズに合わせて上書きする。
+     ここの値は JS が動く前の見た目用。 */
+  --kbH: 50%;
+  --keyFont: 13px;
 }
 
 * { box-sizing: border-box; }
@@ -36,10 +40,13 @@ html, body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-/* ---- 上半分: 五線譜 ---------------------------------------------------- */
+/* ---- 上: 五線譜 -------------------------------------------------------- */
+/* 鍵盤の高さを先に決めて、五線譜は残り全部を使う。タブレットのように
+   縦に長い画面でも、鍵盤が間のびしたり画面外に出たりしないようにする。 */
 #staffArea {
   position: relative;
-  flex: 0 0 50%;
+  flex: 1 1 auto;
+  min-height: 0;
   background: var(--paper);
   border-bottom: 2px solid var(--line);
 }
@@ -103,10 +110,10 @@ html, body {
   background: var(--ink);
 }
 
-/* ---- 下半分: 鍵盤 ------------------------------------------------------ */
+/* ---- 下: 鍵盤 ---------------------------------------------------------- */
 #keyboard {
   position: relative;
-  flex: 1 1 auto;
+  flex: 0 0 var(--kbH);
   background: var(--case);
   padding: 6px 6px 0;
   overflow: hidden;
@@ -142,8 +149,8 @@ html, body {
 }
 
 .keyLabel {
-  padding-bottom: 8px;
-  font-size: clamp(11px, 2.2vh, 17px);
+  padding-bottom: calc(var(--keyFont) * 0.6);
+  font-size: var(--keyFont);
   pointer-events: none;
 }
 
@@ -349,10 +356,11 @@ html, body {
   transform: translateX(-50%);
 }
 
+/* 鍵盤にかぶると鍵が押せなくなるので鍵盤のすぐ上に、
+   五線譜の音符ともぶつからないよう右端に寄せて出す */
 #installHint {
-  bottom: calc(8px + env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: calc(var(--kbH) + 8px + env(safe-area-inset-bottom));
+  right: calc(10px + env(safe-area-inset-right));
 }
 
 .toast p, #installHint p { margin: 0; }
@@ -369,7 +377,45 @@ html, body {
   line-height: 1;
 }
 
-/* ---- 縦画面のときの案内 ------------------------------------------------ */
+/* ---- タブレット ---------------------------------------------------------
+   画面が広いときは、ボタンや文字が小さすぎて見えなくならないよう少し大きくする。
+   鍵盤と五線譜の配分は JS(--kbH)が担当。 */
+@media (min-width: 700px) {
+  #songTitle { top: 12px; font-size: 24px; }
+
+  #songBtn {
+    top: 14px;
+    right: 14px;
+    width: 62px;
+    height: 62px;
+    font-size: 30px;
+  }
+
+  #parentCorner { width: 72px; height: 72px; }
+  #parentCorner::after { width: 10px; height: 10px; margin: 14px 0 0 14px; }
+
+  #songPanel, #settingsPanel { padding: 22px 26px; border-radius: 20px; }
+  #songPanel h2, #settingsPanel h2 { margin-bottom: 16px; font-size: 22px; }
+  #songList { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .songItem { padding: 14px 16px; font-size: 19px; }
+  .songItem .songLevel { font-size: 13px; }
+  .settingsRow { padding: 14px 0; font-size: 17px; }
+
+  #songClose, #settingsClose, .settingsActions button {
+    padding: 14px 20px;
+    font-size: 17px;
+    border-radius: 12px;
+  }
+
+  .clearActions button { padding: 18px 32px; font-size: 21px; }
+
+  .toast, #installHint { font-size: 16px; padding: 12px 14px 12px 18px; }
+  .toast button, #installHint button { width: 34px; height: 34px; font-size: 19px; }
+}
+
+/* ---- 縦画面のときの案内 ------------------------------------------------
+   スマホの縦画面は鍵盤11個を並べるには狭すぎるので横向きをお願いする。
+   タブレットは縦でも十分な幅があるため、そのまま遊べるようにする。 */
 #rotateHint {
   position: fixed;
   inset: 0;
@@ -387,7 +433,9 @@ html, body {
 
 #rotateHint span { font-size: 44px; }
 
-@media (orientation: portrait) {
+/* 500px はスマホの縦画面（いちばん大きい機種でも 480px 程度）とタブレットの
+   分割表示の境目。分割表示では横向きにしても直らないので案内を出さない。 */
+@media (orientation: portrait) and (max-width: 500px) {
   #rotateHint { display: flex; }
 }
 
