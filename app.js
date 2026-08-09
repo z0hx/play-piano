@@ -18,8 +18,9 @@
   const LETTER_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
   // ---- 曲 ---------------------------------------------------------------
-  // すべて作者不詳・著作権の切れた童謡/民謡。4/4拍子、単音メロディー。
+  // すべて作者不詳・著作権の切れた童謡/民謡/賛美歌。単音メロディー。
   // 表記は「音名オクターブ/長さ(拍)」。長さの既定は1拍(4分音符)、"|" は読み飛ばす。
+  // 拍子は既定で4/4。3拍子の曲は beatsPerBar、弱起の曲は pickup(弱起の拍数)を書く。
   const SONGS = [
     {
       id: "kaeru", title: "かえるのうた", level: 1,
@@ -28,8 +29,8 @@
       score: "C4 D4 E4 F4 | E4 D4 C4/2 " +          // かえるの うたが
              "| E4 F4 G4 A4 | G4 F4 E4/2 " +        // きこえて くるよ
              "| C4/2 C4/2 | C4/2 C4/2 " +           // グヮ グヮ グヮ グヮ
-             "| C4/0.5 C4/0.5 C4/0.5 C4/0.5 C4/0.5 C4/0.5 C4/0.5 C4/0.5 " + // ゲロゲロゲロゲロ
-             "| C4 C4 C4/2",                        // グヮ グヮ グヮ
+             "| C4/0.5 C4/0.5 D4/0.5 D4/0.5 E4/0.5 E4/0.5 F4/0.5 F4/0.5 " + // ゲロゲロゲロゲロ
+             "| E4 D4 C4/2",                        // グヮ グヮ グヮ
     },
     {
       id: "mary", title: "メリーさんのひつじ", level: 1,
@@ -62,6 +63,18 @@
       id: "jingle", title: "ジングルベル", level: 4,
       score: "E4 E4 E4/2 | E4 E4 E4/2 | E4 G4 C4 D4 | E4/4 " +
              "| F4 F4 F4 F4 | F4 E4 E4 E4 | E4 D4 D4 E4 | D4/2 G4/2",
+    },
+    {
+      // The First Noel(イギリスの伝承クリスマスキャロル)。日本語では賛美歌の
+      // 「まきびと ひつじを」。原曲はニ長調だが、鍵盤に収まるようハ長調にした。
+      // 3拍子で、1拍の弱起(アウフタクト)から始まる。旋律はほぼ音階の上り下りで、
+      // 最後は主音ではなく第3音(ミ)で終わるのがこの曲の特徴。
+      id: "noel", title: "ファースト・ノエル", level: 4,
+      beatsPerBar: 3, pickup: 1,
+      score: "E4 " +                                 // The
+             "| D4 C4 D4 | E4 F4 G4 | A4 B4/2 " +    // first No-el the an-gel did say
+             "| C5 B4 A4 | G4 A4 B4 " +              // Was to cer-tain poor shep-
+             "| C5 B4 A4 | G4 F4/2 | E4/3",          // -herds in fields as they lay
     },
     {
       id: "ode", title: "よろこびのうた", level: 4,
@@ -462,12 +475,16 @@
   // 小節線の位置も同じ座標系で数える。
   const MIN_NOTE_GAP = 0.8;
 
-  function layoutNotes(notes) {
+  // meter は { beatsPerBar, pickup }。省略時は4/4・弱起なし。
+  function layoutNotes(notes, meter) {
+    const perBar = (meter && meter.beatsPerBar) || BEATS_PER_BAR;
+    const pickup = (meter && meter.pickup) || 0;
     const bars = [];
     let x = 0;
     let beats = 0;
     notes.forEach((note) => {
-      if (beats > 0 && beats % BEATS_PER_BAR === 0) bars.push(x - MIN_NOTE_GAP * 0.68);
+      // 弱起の分だけずらして数えるので、最初の小節線は弱起の直後に来る
+      if (beats > 0 && (beats - pickup) % perBar === 0) bars.push(x - MIN_NOTE_GAP * 0.68);
       note.x = x;
       x += Math.max(note.dur, MIN_NOTE_GAP);
       beats += note.dur;
@@ -595,7 +612,7 @@
     scrollGroup = inner;
 
     // 小節線
-    const bars = layoutNotes(notes);
+    const bars = layoutNotes(notes, options);
     if (options && options.barLines) {
       bars.forEach((b) => {
         const x = b * geom.pxPerBeat;
@@ -661,7 +678,9 @@
     state.finished = false;
     songTitle.textContent = song.title;
     songTitle.hidden = false;
-    renderStaff(state.notes, { barLines: true });
+    renderStaff(state.notes, {
+      barLines: true, beatsPerBar: song.beatsPerBar, pickup: song.pickup,
+    });
     scrollTo(state.notes[0].x, false);
     updateTargetKey();
     scheduleHint(4000);
@@ -946,7 +965,7 @@
   // ※ リリース時は service-worker.js の APP_VERSION も同じ値へ上げること。
   //    (バージョン文字列がキャッシュ名に入っているので、上げないと
   //     インストール済み端末に新しいファイルが届かない)
-  const APP_VERSION = "1.1.1";
+  const APP_VERSION = "1.2.0";
 
   const versionLabel = document.getElementById("versionLabel");
   const updateStatus = document.getElementById("updateStatus");
